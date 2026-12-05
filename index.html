@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="POS Lite">
+<meta name="theme-color" content="#3b2a1d">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>POS Lite</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#2b2118;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Thonburi","Sarabun",sans-serif;color:#2b2118;-webkit-text-size-adjust:100%}
+button{font-family:inherit;touch-action:manipulation}
+#app{max-width:460px;margin:0 auto;height:100vh;height:100dvh;background:#e9dcc3;position:relative;display:flex;flex-direction:column;overflow:hidden;overflow:clip}
+/* header */
+.top{flex:none;background:#3b2a1d;color:#f6ead2;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;box-shadow:0 2px 8px #0005;z-index:20}
+.row{display:flex;align-items:center;gap:6px}
+.top h1{font-size:15px;margin:0;flex:1;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{border:0;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;background:#5a4531;color:#f6ead2;cursor:pointer;min-height:36px}
+.btn.on{background:#e8b04a;color:#2b2118}
+.btn.dark{background:#3b2a1d}.btn.red{background:#b23a2a}
+.tabs{display:flex;gap:6px;margin-top:7px}
+.tab{flex:1;border:0;border-radius:14px;padding:5px 2px 4px;font-size:13px;font-weight:700;background:#5a4531;color:#f6ead2;cursor:pointer;line-height:1.15;min-height:44px}
+.tab small{display:block;font-size:10px;font-weight:600;opacity:.8}
+.tab.act{background:#f6ead2;color:#3b2a1d}
+/* nudge + status chips */
+.nudge{flex:none;display:none;align-items:center;gap:8px;background:#ffe8a3;color:#5a3b00;font-size:12.5px;font-weight:600;padding:6px 10px;border-bottom:1px solid #e8b04a}
+.nudge.show{display:flex}
+.nudge span{flex:1;line-height:1.25}
+.nudge button{border:0;border-radius:999px;background:#3b2a1d;color:#f6ead2;font-weight:800;font-size:12px;padding:7px 12px;min-height:32px}
+.nudge .xx{background:none;color:#5a3b00;font-size:16px;padding:4px 8px}
+.warnchip{flex:none;display:none;background:#b23a2a;color:#fff;font-size:12px;font-weight:700;text-align:center;padding:4px 8px}
+.warnchip.show{display:block}
+/* menu grid (scrolls inside) */
+.panel{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 10px 8px;overscroll-behavior:contain}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.it{position:relative;border:2px solid #cdb98f;background:#fbf5e8;border-radius:12px;min-height:70px;padding:8px 6px;text-align:center;font-size:14px;font-weight:700;color:#2b2118;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.2;overflow:visible;box-shadow:0 1px 0 #cdb98f}
+.it b{font-size:17px;color:#8a4b12}
+.it:active{transform:scale(.97)}
+.it.has{border-color:#e8b04a;box-shadow:0 0 0 2px #e8b04a88}
+.it.addon{border-color:#7fb0e0;background:#f1f7fd}.it.addon b{color:#1b6fc2}
+.it.dess{background:#1f2a24;color:#f4f1e6;border:3px solid #8a6a43;border-radius:10px;font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-size:15px;box-shadow:inset 0 0 18px #0008;min-height:84px}
+.it.dess b{color:#ffd54a;font-size:19px}
+.it.flash{animation:fl .35s}
+@keyframes fl{0%{background-color:#ffd58a}100%{}}
+.badge{position:absolute;right:-5px;top:-9px;min-width:22px;height:22px;border-radius:11px;background:#d6341a;color:#fff;font-size:13px;font-weight:800;display:none;align-items:center;justify-content:center;padding:0 5px;border:1.5px solid #fff;pointer-events:none;z-index:4;font-family:system-ui,sans-serif}
+.it.has .badge{display:flex}.it.addon .badge{background:#1b6fc2}
+.plus{position:absolute;z-index:6;transform:translate(-50%,0);background:#2b8a3e;color:#fff;font-weight:800;font-size:12px;padding:2px 8px;border-radius:999px;pointer-events:none;animation:up .8s ease-out forwards;font-family:system-ui,sans-serif}
+@keyframes up{to{transform:translate(-50%,-34px);opacity:0}}
+.stamp{position:absolute;z-index:6;width:46px;height:46px;border:3px solid #c9331a;border-radius:52% 48% 55% 45%/47% 53% 47% 53%;transform:translate(-50%,-50%) scale(1.6) rotate(-14deg);opacity:0;pointer-events:none;animation:stmp .42s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes stmp{0%{transform:translate(-50%,-50%) scale(1.65) rotate(-18deg);opacity:.95}45%{transform:translate(-50%,-50%) scale(.96) rotate(-8deg);opacity:.9}100%{transform:translate(-50%,-50%) scale(1.08) rotate(-8deg);opacity:0}}
+.empty{color:#8a6a43;padding:14px 0;text-align:center;font-size:14px}
+/* tiktok strip + bottom bar */
+.tkrow{flex:none;padding:6px 10px 0}
+.tk{display:flex;align-items:center;gap:8px;background:#1f2a24;color:#f4f1e6;border-radius:10px;padding:7px 10px;cursor:pointer;font-size:13px;font-weight:600;min-height:38px;border:0;width:100%;text-align:left}
+.tk i{width:44px;height:24px;border-radius:12px;background:#555;position:relative;transition:.2s;flex:none}
+.tk i:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.tk.on i{background:#2b8a3e}.tk.on i:after{left:23px}
+.tk span{flex:1}
+.bar{flex:none;background:#3b2a1d;color:#f6ead2;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;box-shadow:0 -3px 12px #0006;margin-top:6px}
+.bar .sum{flex:1;font-size:13px}.bar .sum b{font-size:21px;display:block}
+.go{border:0;border-radius:12px;background:#e8b04a;color:#2b2118;font-weight:800;font-size:16px;padding:12px 18px;cursor:pointer;min-height:48px;line-height:1.1}
+.go small{display:block;font-size:10px;font-weight:700}
+.go:disabled{opacity:.45}
+.undobar{position:absolute;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:35;background:#2b2118;color:#f6ead2;padding:6px 8px 6px 14px;border-radius:999px;font-size:12.5px;font-weight:600;display:none;align-items:center;gap:10px;box-shadow:0 4px 14px #0006;max-width:94%;white-space:nowrap}
+.undobar span{overflow:hidden;text-overflow:ellipsis}
+.undobar button{border:0;border-radius:999px;background:#e8b04a;color:#2b2118;font-weight:800;font-size:13px;padding:6px 12px;min-height:30px}
+/* sheets */
+.scrim{position:absolute;inset:0;background:#0008;z-index:40;display:none}.scrim.open{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;z-index:50;background:#fbf5e8;border-radius:18px 18px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));transform:translateY(104%);transition:transform .25s;box-shadow:0 -6px 24px #0008;visibility:hidden}
+.sheet.open{transform:none;visibility:visible}
+.sheet h2{margin:0 0 8px;font-size:17px}
+.sheet h3{margin:16px 0 6px;font-size:14px}
+.line{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #e3d6bb;font-size:14px}
+.line .n{flex:1}.line small{color:#8a6a43}
+.q{display:flex;align-items:center;gap:6px}
+.q button{width:34px;height:34px;border-radius:50%;border:0;background:#e8d9b8;font-size:19px;font-weight:700;cursor:pointer}
+.q span{min-width:18px;text-align:center;font-weight:700}
+.x{background:none;border:0;color:#c0392b;font-size:20px;cursor:pointer;min-width:36px;min-height:36px}
+.tot{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
+.tot.big{font-size:20px;font-weight:800;border-top:2px solid #3b2a1d;margin-top:6px;padding-top:8px}
+.seg{display:flex;gap:8px;margin:8px 0}
+.seg button{flex:1;padding:12px 6px;border-radius:10px;border:2px solid #cdb98f;background:#fff;font-weight:700;font-size:14px;cursor:pointer;color:#2b2118}
+.seg button.on{background:#3b2a1d;color:#fff;border-color:#3b2a1d}
+input[type=text],input[type=number],input[type=tel],select{width:100%;padding:10px;border:1.5px solid #cdb98f;border-radius:10px;font-size:16px;background:#fff;font-family:inherit;color:#2b2118}
+.save{width:100%;margin-top:12px;border:0;border-radius:12px;background:#2b8a3e;color:#fff;font-size:17px;font-weight:800;padding:14px;cursor:pointer;min-height:52px}
+.exp{width:100%;margin-top:10px;border:0;border-radius:14px;background:#e8b04a;color:#2b2118;font-size:19px;font-weight:800;padding:16px 10px;cursor:pointer;min-height:62px;line-height:1.2}
+.exp small{display:block;font-size:12px;font-weight:700}
+.exp2{width:100%;margin-top:8px;border:2px solid #3b2a1d;border-radius:12px;background:#fff;color:#3b2a1d;font-size:15px;font-weight:800;padding:12px;cursor:pointer;min-height:48px}
+.mini{font-size:12px;color:#8a6a43;margin:4px 0}
+.row2{display:flex;gap:8px;margin-top:10px}.row2 button{flex:1}
+.ord{padding:8px 0;border-bottom:1px solid #e3d6bb;font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.ord .t{flex:1}.ord b{font-size:15px}
+.ord.void .t{text-decoration:line-through;opacity:.5}
+.ord.ex .tag{display:inline-block;background:#2b8a3e;color:#fff;border-radius:999px;font-size:10px;padding:0 6px;margin-left:4px;font-weight:700}
+.ord button{border:1.5px solid #b23a2a;color:#b23a2a;background:#fff;border-radius:999px;font-size:12px;font-weight:700;padding:6px 10px;min-height:34px}
+.ord.void button{border-color:#8a6a43;color:#8a6a43}
+.dlink{display:none;margin-top:8px;font-size:14px;text-align:center}
+.dlink a{color:#1b6fc2;font-weight:700}
+.toast{position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);background:#2b8a3e;color:#fff;padding:9px 16px;border-radius:999px;font-weight:700;z-index:90;display:none;font-size:14px;max-width:92%;text-align:center}
+/* settings menu editor */
+.mrow{display:flex;gap:6px;align-items:center;margin:5px 0}
+.mrow .nm{flex:1;min-width:0}.mrow .pr{width:78px;flex:none;text-align:right}
+.catname{font-size:13px;font-weight:800;color:#3b2a1d;margin-top:12px}
+.addf{background:#e9dcc3;border-radius:12px;padding:10px;margin:6px 0 10px}
+.addf .mrow:last-child{margin-bottom:0}
+/* confirm */
+.dlg{position:absolute;inset:0;z-index:100;background:#000a;display:none;align-items:center;justify-content:center;padding:24px}
+.dlg.open{display:flex}
+.dlg div{background:#fbf5e8;border-radius:16px;padding:18px;width:100%;max-width:340px}
+.dlg p{margin:0 0 14px;font-size:15px;font-weight:600;line-height:1.35;white-space:pre-line}
+.dlg .row2{margin-top:0}
+</style></head><body>
+<div id="app">
+ <div class="top">
+  <div class="row"><h1 id="shop">POS Lite</h1>
+   <button class="btn on" id="sbtn" aria-label="Sound">🔊</button>
+   <button class="btn" id="setbtn" aria-label="Settings">⚙️</button>
+   <button class="btn on" id="todaybtn">📊 วันนี้ Today</button></div>
+  <div class="tabs" id="tabs">
+   <button class="tab act" data-c="coffee">☕ Coffee<small>กาแฟ</small></button>
+   <button class="tab" data-c="noncoffee">🍵 Non-coffee<small>ไม่ใช่กาแฟ</small></button>
+   <button class="tab" data-c="dessert">🍰 Dessert<small>ขนม</small></button>
+   <button class="tab" data-c="addon">➕ Add-on<small>เพิ่ม</small></button></div>
+ </div>
+ <div class="warnchip" id="warn">⚠️ ข้อมูลไม่ถูกบันทึกในเครื่อง · Not saving — export often</div>
+ <div class="nudge" id="nudge"><span id="nudgetxt"></span><button id="nudgebtn">Export</button><button class="xx" id="nudgex" aria-label="Hide">✕</button></div>
+ <div class="panel" id="panel"><div class="grid" id="grid"></div></div>
+ <div class="tkrow" id="tkrow"><button class="tk" id="tkq"><i></i><span>TikTok 15% off · ลด 15%</span></button></div>
+ <div class="bar"><div class="sum"><span id="cnt">0 items</span><b id="btotal">฿0</b></div><button class="go" id="checkout" disabled>Checkout<small>ชำระเงิน</small></button></div>
+ <div class="undobar" id="undobar"><span id="undotxt"></span><button id="undobtn" type="button">Undo</button></div>
+
+ <div class="scrim" id="scrim"></div>
+
+ <div class="sheet" id="cart"><h2>🧾 Cart · ตะกร้า</h2><div id="lines"></div>
+  <button class="tk" id="tkt" style="margin:10px 0"><i></i><span><b>TikTok Review 15% Discount</b><br><small>Customer showed TikTok review</small></span></button>
+  <div class="tot"><span>Subtotal</span><span id="sub">฿0</span></div>
+  <div class="tot" id="disrow"><span>TikTok 15% off</span><span id="dis">-฿0</span></div>
+  <div class="tot big"><span>Total · รวม</span><span id="tot">฿0</span></div>
+  <div class="seg" id="pay"><button class="on" data-v="Cash">💵 Cash เงินสด</button><button data-v="PromptPay QR">📱 PromptPay QR</button></div>
+  <input type="text" id="note" placeholder="Note · หมายเหตุ (optional)" maxlength="120">
+  <button class="save" id="save">Save Order · บันทึก</button>
+  <div class="row2"><button class="btn dark" id="clear">Clear cart</button><button class="btn dark" data-close>Close</button></div></div>
+
+ <div class="sheet" id="today"><h2>📊 Today · วันนี้ <span class="mini" id="tdate"></span></h2>
+  <div class="tot"><span>Orders · ออเดอร์</span><span id="t-n">0</span></div>
+  <div class="tot"><span>Cash · เงินสด</span><span id="t-c">฿0</span></div>
+  <div class="tot"><span>PromptPay</span><span id="t-p">฿0</span></div>
+  <div class="tot big"><span>Net sales · ยอดขาย</span><span id="t-t">฿0</span></div>
+  <button class="exp" id="expToday">⬆️ Export today<small>ส่งออกวันนี้ · ส่งไป LINE / บันทึกใน Files</small></button>
+  <div class="dlink" id="dlink"></div>
+  <button class="exp2" id="expAll">Export all · ส่งออกทั้งหมด</button>
+  <div class="mini" id="exinfo" style="margin-top:8px"></div>
+  <div class="mini" style="margin-top:10px">Orders · ออเดอร์วันนี้</div><div id="orders"></div>
+  <div class="row2"><button class="btn red" id="clearEx">Clear exported days<br>ล้างวันที่ส่งออกแล้ว</button><button class="btn dark" data-close>Close</button></div></div>
+
+ <div class="sheet" id="settings" style="max-height:94%"><h2>⚙️ Settings · ตั้งค่า</h2>
+  <div class="mini">Shop name · ชื่อร้าน</div><input type="text" id="shopin" maxlength="30">
+  <button class="tk" id="tkset" style="margin:10px 0"><i></i><span>Show TikTok 15% discount<br><small>แสดงปุ่มส่วนลด TikTok</small></span></button>
+  <h3>Menu · เมนู</h3>
+  <div class="addf"><div class="mrow"><input type="text" id="an" class="nm" placeholder="Name · ชื่อเมนู" maxlength="40"><input type="tel" id="ap" class="pr" placeholder="฿" inputmode="numeric"></div>
+   <div class="mrow"><select id="ac"><option value="coffee">☕ Coffee</option><option value="noncoffee">🍵 Non-coffee</option><option value="dessert">🍰 Dessert</option><option value="addon">➕ Add-on</option></select><button class="btn on" id="aadd" style="flex:none">+ Add เพิ่ม</button></div></div>
+  <div id="menuedit"></div>
+  <div class="row2"><button class="btn red" id="resetmenu">Reset menu<br>คืนเมนูเดิม</button><button class="btn dark" data-close>Done · เสร็จ</button></div></div>
+
+ <div class="dlg" id="dlg"><div><p id="dlgtxt"></p><div class="row2"><button class="btn dark" id="dno">Cancel ยกเลิก</button><button class="btn red" id="dyes">OK ตกลง</button></div></div></div>
+ <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var KEY='posLite.v1';
+var HEAD=['Order ID','Date','Time','Items','Add-ons','Subtotal','Discount (TikTok 15%)','Total (THB)','Payment','Note'];
+var CATS=['coffee','noncoffee','dessert','addon'];
+var DEFAULT_MENU=[
+ ['black_hot','Black Hot',50,'coffee'],['black_iced','Black Iced',55,'coffee'],['white_hot','White Hot',60,'coffee'],['white_iced','White Iced',65,'coffee'],
+ ['white_esyen','White Es-Yen',70,'coffee'],['white_other80','White Other (80)',80,'coffee'],['white_other85','White Other (85)',85,'coffee'],
+ ['filter_hot','Filter Hot',70,'coffee'],['filter_iced','Filter Iced',80,'coffee'],['filter_aero','Filter Aeropress',85,'coffee'],
+ ['thai_milk','Thai Milk Tea',55,'noncoffee'],['thai_lime','Thai Lime Tea',60,'noncoffee'],['chinese_hot','Chinese Tea (Refill x2)',70,'noncoffee'],['chinese_iced','Chinese Tea Iced',80,'noncoffee'],
+ ['matcha','Matcha',85,'noncoffee'],['matcha_latte','Matcha Latte',100,'noncoffee'],['decaf_hot','Decaf Tea (Refill x2)',70,'noncoffee'],['decaf_iced','Decaf Tea Iced',80,'noncoffee'],
+ ['improvise','Improvise Cup (random)',120,'noncoffee'],['caramel_milk','Caramel Milk',65,'noncoffee'],['cocoa','Cocoa',65,'noncoffee'],['soda','Red or Green Soda',55,'noncoffee'],['yuzu','Yuzu Honey Soda',85,'noncoffee'],
+ ['d_banoffee','Banoffee Pie',130,'dessert'],['d_basque','Basque Burnt Cheesecake',120,'dessert'],['d_straw','Strawberry Shortcake',140,'dessert'],['d_pound','Pound Cake',75,'dessert'],
+ ['a_honey','Honey',5,'addon'],['a_lime','Lime Juice',5,'addon'],['a_shot','Coffee Shot',15,'addon'],['a_biscoff','Biscoff or Cream',10,'addon'],['a_banana','Banana Caramelized',10,'addon'],['a_caramel','Caramel Syrup',15,'addon']
+];
+function defMenu(){return DEFAULT_MENU.map(function(m){return {id:m[0],name:m[1],price:m[2],cat:m[3]}})}
+function defState(){return {v:1,shop:'POS Lite',sound:true,tkShow:true,tkOn:false,menu:defMenu(),orders:[],cart:{},seq:{d:'',n:0},lastExport:0}}
+
+/* ---------- storage (never blocks the UI) ---------- */
+var mem=null,storageOK=true;
+function rawGet(){try{return window.localStorage.getItem(KEY)}catch(e){storageOK=false;return mem}}
+function valid(s){return s&&s.v===1&&Array.isArray(s.menu)&&Array.isArray(s.orders)&&s.cart&&typeof s.cart==='object'}
+function load(){
+  var raw=rawGet(),s=null;
+  try{s=raw?JSON.parse(raw):null}catch(e){s=null}
+  if(raw&&!valid(s)){try{window.localStorage.setItem(KEY+'.bad',raw)}catch(e){}}
+  if(!valid(s))return defState();
+  var d=defState();for(var k in d){if(!(k in s))s[k]=d[k]}
+  s.menu=s.menu.filter(function(m){return m&&m.id&&CATS.indexOf(m.cat)>-1}).map(function(m){return {id:String(m.id),name:String(m.name||''),price:Number(m.price)||0,cat:m.cat}});
+  s.orders=s.orders.filter(function(o){return o&&o.id&&o.date});
+  return s;
+}
+function save(){
+  var j;try{j=JSON.stringify(S)}catch(e){return}
+  mem=j;
+  try{window.localStorage.setItem(KEY,j);storageOK=true}catch(e){storageOK=false}
+  $('#warn').classList.toggle('show',!storageOK);
+}
+var S=load();
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+
+/* ---------- helpers ---------- */
+function pad(n){return String(n).padStart(2,'0')}
+function dstr(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function today(){return dstr()}
+function fmt(n){return '฿'+Math.round(n).toLocaleString('en-US')}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function item(id){for(var i=0;i<S.menu.length;i++)if(S.menu[i].id===id)return S.menu[i];return null}
+function newId(){return 'm_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function toast(m,c){var t=$('#toast');t.textContent=m;t.style.background=c||'#2b8a3e';t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){t.style.display='none'},2200)}
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+/* sound: fire-and-forget, only AFTER state is updated */
+var actx=null;
+function ding(kind){
+  if(!S.sound)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    var now=actx.currentTime;
+    var tone=function(f,dur,delay,vol){var o=actx.createOscillator(),g=actx.createGain();o.type=kind==='undo'?'triangle':'sine';o.frequency.setValueAtTime(f,now+delay);g.gain.setValueAtTime(0.0001,now+delay);g.gain.exponentialRampToValueAtTime(vol,now+delay+0.01);g.gain.exponentialRampToValueAtTime(0.0001,now+delay+dur);o.connect(g);g.connect(actx.destination);o.start(now+delay);o.stop(now+delay+dur+0.02)};
+    if(kind==='save'){tone(880,0.12,0,0.14);tone(1318,0.22,0.08,0.16)}else if(kind==='undo'){tone(360,0.1,0,0.1)}else{tone(1046,0.11,0,0.13);tone(1568,0.14,0.03,0.07)}
+  }catch(e){}
+}
+function ask(msg,cb){$('#dlgtxt').textContent=msg;$('#dlg').classList.add('open');$('#dyes').onclick=function(){$('#dlg').classList.remove('open');cb()};$('#dno').onclick=function(){$('#dlg').classList.remove('open')}}
+
+/* ---------- menu grid ---------- */
+var cat='coffee';
+function pricetxt(it){return it.cat==='addon'?'+'+it.price:'฿'+it.price}
+function renderGrid(){
+  var items=S.menu.filter(function(m){return m.cat===cat});
+  var g=$('#grid');
+  if(!items.length){g.innerHTML='<div class="empty" style="grid-column:1/-1">No items · ไปที่ ⚙️ เพื่อเพิ่มเมนู</div>';return}
+  g.innerHTML=items.map(function(m){
+    var q=S.cart[m.id]||0;
+    return '<button class="it '+(cat==='addon'?'addon ':'')+(cat==='dessert'?'dess ':'')+(q?'has':'')+'" data-id="'+esc(m.id)+'">'+esc(m.name)+'<b>'+esc(pricetxt(m))+'</b><span class="badge">'+q+'</span></button>'}).join('');
+}
+function refreshBadges(){
+  $$('#grid .it').forEach(function(b){var q=S.cart[b.dataset.id]||0;b.classList.toggle('has',q>0);b.querySelector('.badge').textContent=q});
+}
+function fx(el,ev){
+  try{
+    var r=el.getBoundingClientRect();var x=ev&&ev.clientX?ev.clientX-r.left:r.width/2,y=ev&&ev.clientY?ev.clientY-r.top:r.height/2;
+    var p=document.createElement('div');p.className='plus';p.textContent='+1';p.style.left=x+'px';p.style.top=(y-10)+'px';el.appendChild(p);setTimeout(function(){p.remove()},850);
+    var s=document.createElement('div');s.className='stamp';s.style.left=x+'px';s.style.top=y+'px';el.appendChild(s);setTimeout(function(){s.remove()},480);
+    el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
+  }catch(e){}
+}
+var lastTap=null,undoT=null;
+$('#grid').addEventListener('click',function(ev){
+  var b=ev.target.closest('.it');if(!b)return;
+  var id=b.dataset.id,it=item(id);if(!it)return;
+  add(id,1);                       /* state first */
+  fx(b,ev);ding('tap');buzz(25);   /* then effects (all guarded) */
+  showUndo(id);
+});
+function showUndo(id){lastTap=id;var it=item(id);if(!it)return;$('#undotxt').textContent='Added '+it.name+' '+pricetxt(it);$('#undobar').style.display='flex';clearTimeout(undoT);undoT=setTimeout(function(){$('#undobar').style.display='none'},3500)}
+$('#undobtn').onclick=function(){if(lastTap&&S.cart[lastTap]){add(lastTap,-1);ding('undo');buzz(12);$('#undobar').style.display='none';lastTap=null}};
+
+/* ---------- cart ---------- */
+function add(id,n){S.cart[id]=(S.cart[id]||0)+n;if(S.cart[id]<=0)delete S.cart[id];save();render()}
+function totals(){var sub=0,cnt=0;for(var id in S.cart){var it=item(id);if(!it){delete S.cart[id];continue}sub+=it.price*S.cart[id];cnt+=S.cart[id]}
+  var dis=(S.tkShow&&S.tkOn)?Math.round(sub*0.15):0;return {sub:sub,cnt:cnt,dis:dis,tot:sub-dis}}
+function render(){
+  var t=totals();
+  var on=S.tkShow&&S.tkOn;
+  $('#cnt').textContent=t.cnt+(t.cnt===1?' item':' items')+(on?' · TikTok 15%':'');
+  $('#btotal').textContent=fmt(t.tot);$('#checkout').disabled=!t.cnt;
+  $('#tkrow').style.display=S.tkShow?'':'none';
+  $('#tkq').classList.toggle('on',on);$('#tkt').classList.toggle('on',on);
+  $('#tkt').style.display=S.tkShow?'':'none';$('#disrow').style.display=S.tkShow?'':'none';
+  $('#shop').textContent=S.shop||'POS Lite';document.title=S.shop||'POS Lite';
+  refreshBadges();
+  var L=$('#lines');
+  var ids=Object.keys(S.cart);
+  if(!ids.length)L.innerHTML='<div class="empty">Cart is empty · ยังไม่มีรายการ</div>';
+  else L.innerHTML=ids.map(function(id){var it=item(id),q=S.cart[id];if(!it)return '';
+    return '<div class="line" data-id="'+esc(id)+'"><div class="n">'+(it.cat==='addon'?'➕ ':'')+esc(it.name)+'<br><small>'+(it.cat==='addon'?'+':'')+it.price+' × '+q+' = '+fmt(it.price*q)+'</small></div><div class="q"><button data-a="-" aria-label="minus">−</button><span>'+q+'</span><button data-a="+" aria-label="plus">+</button></div><button class="x" data-a="x" aria-label="remove">✕</button></div>'}).join('');
+  $('#sub').textContent=fmt(t.sub);$('#dis').textContent='-'+fmt(t.dis);$('#tot').textContent=fmt(t.tot);
+  nudge();
+}
+$('#lines').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;var row=b.closest('.line'),id=row.dataset.id,a=b.dataset.a;
+  if(a==='+')add(id,1);else if(a==='-')add(id,-1);else{delete S.cart[id];save();render()}});
+function toggleTk(){S.tkOn=!S.tkOn;save();render()}
+$('#tkq').onclick=toggleTk;$('#tkt').onclick=toggleTk;
+$('#clear').onclick=function(){S.cart={};save();render()};
+$$('#pay button').forEach(function(b){b.onclick=function(){$$('#pay button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');payment=b.dataset.v}});
+var payment='Cash';
+
+/* tabs */
+$$('.tab').forEach(function(t){t.onclick=function(){$$('.tab').forEach(function(x){x.classList.remove('act')});t.classList.add('act');cat=t.dataset.c;renderGrid();$('#panel').scrollTop=0}});
+
+/* sheets */
+function open_(id){$('#'+id).classList.add('open');$('#scrim').classList.add('open')}
+function closeAll(){$$('.sheet').forEach(function(s){s.classList.remove('open')});$('#scrim').classList.remove('open')}
+$('#scrim').onclick=closeAll;$$('[data-close]').forEach(function(b){b.onclick=closeAll});
+$('#checkout').onclick=function(){render();open_('cart')};
+$('#todaybtn').onclick=function(){renderToday();open_('today')};
+$('#setbtn').onclick=function(){renderSettings();open_('settings')};
+$('#sbtn').onclick=function(){S.sound=!S.sound;save();sndBtn();if(S.sound)ding('tap')};
+function sndBtn(){$('#sbtn').classList.toggle('on',S.sound);$('#sbtn').textContent=S.sound?'🔊':'🔇'}
+
+/* ---------- save order ---------- */
+$('#save').onclick=function(){
+  var t=totals();if(!t.cnt)return;
+  var now=new Date(),d=dstr(now),ymd=d.slice(2).replace(/-/g,'');
+  if(S.seq.d!==ymd){S.seq={d:ymd,n:0}}
+  S.seq.n++;
+  var its=[],ads=[];
+  for(var id in S.cart){var it=item(id);if(!it)continue;(it.cat==='addon'?ads:its).push(S.cart[id]+'x '+it.name+' ('+it.price+')')}
+  var o={id:'POS-'+ymd+'-'+String(S.seq.n).padStart(3,'0'),date:d,time:pad(now.getHours())+':'+pad(now.getMinutes()),
+    items:its.join('; '),addons:ads.join('; '),subtotal:t.sub,discount:t.dis,total:t.tot,payment:payment,note:$('#note').value.trim(),void:false,ex:false};
+  S.orders.push(o);S.cart={};S.tkOn=false;$('#note').value='';
+  save();render();closeAll();
+  toast('Saved ✓ บันทึกแล้ว '+fmt(o.total));
+  ding('save');buzz([20,40,30]);$('#undobar').style.display='none';nudgeHidden=false;nudge();
+};
+
+/* ---------- today / orders / void ---------- */
+function liveOrders(list){return list.filter(function(o){return !o.void})}
+function todays(){var d=today();return S.orders.filter(function(o){return o.date===d})}
+function renderToday(){
+  var all=todays(),os=liveOrders(all);
+  var c=os.filter(function(o){return o.payment==='Cash'}).reduce(function(a,o){return a+o.total},0);
+  var p=os.filter(function(o){return o.payment!=='Cash'}).reduce(function(a,o){return a+o.total},0);
+  $('#tdate').textContent=today();
+  $('#t-n').textContent=os.length;$('#t-c').textContent=fmt(c);$('#t-p').textContent=fmt(p);$('#t-t').textContent=fmt(c+p);
+  $('#orders').innerHTML=all.length?all.slice().reverse().map(function(o){
+    return '<div class="ord'+(o.void?' void':'')+(o.ex?' ex':'')+'" data-id="'+esc(o.id)+'"><div class="t"><b>'+fmt(o.total)+'</b> '+esc(o.time)+' · '+esc(o.payment)+(o.ex&&!o.void?'<span class="tag">sent</span>':'')+'<br>'+esc(o.items)+(o.addons?' + '+esc(o.addons):'')+(o.discount?' <i>(TikTok −'+o.discount+')</i>':'')+(o.note?'<br><small>📝 '+esc(o.note)+'</small>':'')+(o.void?'<br><small>VOID · ยกเลิกแล้ว</small>':'')+'</div><button data-a="void">'+(o.void?'Restore<br>กู้คืน':'Void<br>ยกเลิก')+'</button></div>'}).join(''):'<div class="empty">No orders yet today · ยังไม่มีออเดอร์</div>';
+  var un=liveOrders(S.orders).filter(function(o){return !o.ex}).length;
+  $('#exinfo').textContent=(S.lastExport?'Last export: '+new Date(S.lastExport).toLocaleString('en-GB')+' · ':'')+'Not sent yet: '+un+' orders · ยังไม่ส่ง '+un+' บิล';
+  var clr=clearable();$('#clearEx').disabled=!clr.length;$('#clearEx').style.opacity=clr.length?1:.45;
+  $('#expToday').disabled=false;
+}
+$('#orders').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;var id=b.closest('.ord').dataset.id;
+  var o=S.orders.filter(function(x){return x.id===id})[0];if(!o)return;
+  if(o.void){o.void=false;o.ex=false;save();renderToday();render();return}
+  ask('Void this order?\nยกเลิกบิลนี้? '+fmt(o.total),function(){o.void=true;save();renderToday();render();toast('Voided · ยกเลิกแล้ว','#b23a2a')});
+});
+
+/* ---------- CSV export ---------- */
+function cell(v,text){
+  v=String(v==null?'':v);
+  if(text&&/^[=+\-@\t\r]/.test(v))v="'"+v;
+  return '"'+v.replace(/"/g,'""')+'"';
+}
+function makeCsv(list){
+  var rows=[HEAD.map(function(h){return cell(h)}).join(',')];
+  list.forEach(function(o){rows.push([cell(o.id,1),cell(o.date),cell(o.time),cell(o.items,1),cell(o.addons,1),o.subtotal,o.discount,o.total,cell(o.payment,1),cell(o.note,1)].join(','))});
+  return '\ufeff'+rows.join('\r\n')+'\r\n';
+}
+function markSent(list){list.forEach(function(o){o.ex=true});S.lastExport=Date.now();save();renderToday();nudge()}
+function doExport(list,name){
+  if(!list.length){toast('No orders to export · ไม่มีออเดอร์','#b23a2a');return}
+  var csv=makeCsv(list),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),file=null;
+  try{file=new File([blob],name,{type:'text/csv'})}catch(e){file=null}
+  var canShare=false;try{canShare=!!(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){canShare=false}
+  function fallback(){
+    var url;try{url=URL.createObjectURL(blob)}catch(e){toast('Export not supported here','#b23a2a');return}
+    try{var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+    var dl=$('#dlink');dl.style.display='block';dl.innerHTML='ถ้าไฟล์ไม่ดาวน์โหลด / If nothing downloaded: <a href="'+url+'" download="'+esc(name)+'">'+esc(name)+'</a>';
+    markSent(list);toast('Exported ✓ '+name);
+  }
+  if(canShare){
+    navigator.share({files:[file],title:name}).then(function(){markSent(list);toast('Exported ✓ '+name)},function(e){if(e&&e.name==='AbortError')return;fallback()});
+  }else fallback();
+}
+$('#expToday').onclick=function(){doExport(liveOrders(todays()),'pos-'+today()+'.csv')};
+$('#expAll').onclick=function(){doExport(liveOrders(S.orders),'pos-all-'+today()+'.csv')};
+
+/* clear exported days: only days where every live order was exported */
+function clearable(){
+  var days={};S.orders.forEach(function(o){(days[o.date]=days[o.date]||[]).push(o)});
+  var out=[];for(var d in days){var live=liveOrders(days[d]);if(live.every(function(o){return o.ex}))out.push(d)}
+  return out;
+}
+$('#clearEx').onclick=function(){
+  var days=clearable();if(!days.length){toast('Nothing exported yet · ยังไม่มีวันที่ส่งออก','#b23a2a');return}
+  ask('Delete '+days.length+' exported day(s) from this phone?\n'+days.sort().join(', ')+'\nล้างข้อมูลวันที่ส่งออกแล้ว? (ไฟล์ CSV ยังอยู่)',function(){
+    S.orders=S.orders.filter(function(o){return days.indexOf(o.date)<0});save();renderToday();render();toast('Cleared ✓ ล้างแล้ว')});
+};
+
+/* ---------- reminder banner ---------- */
+var nudgeHidden=false;
+function nudge(){
+  var un=liveOrders(todays()).filter(function(o){return !o.ex}).length;
+  var show=un>0&&!nudgeHidden;
+  $('#nudge').classList.toggle('show',show);
+  if(show)$('#nudgetxt').textContent='ยังไม่ได้ส่งออกยอดวันนี้ ('+un+') · Today not exported yet';
+}
+$('#nudgebtn').onclick=function(){renderToday();open_('today')};
+$('#nudgex').onclick=function(){nudgeHidden=true;nudge()};
+
+/* ---------- settings / menu editor ---------- */
+var CATLABEL={coffee:'☕ Coffee · กาแฟ',noncoffee:'🍵 Non-coffee',dessert:'🍰 Dessert · ขนม',addon:'➕ Add-on · เพิ่ม'};
+function renderSettings(){
+  $('#shopin').value=S.shop;$('#tkset').classList.toggle('on',S.tkShow);
+  $('#menuedit').innerHTML=CATS.map(function(c){
+    var rows=S.menu.filter(function(m){return m.cat===c}).map(function(m){
+      return '<div class="mrow" data-id="'+esc(m.id)+'"><input type="text" class="nm" value="'+esc(m.name)+'" maxlength="40"><input type="tel" class="pr" inputmode="numeric" value="'+m.price+'"><button class="x" data-a="del" aria-label="delete">✕</button></div>'}).join('');
+    return '<div class="catname">'+CATLABEL[c]+'</div>'+(rows||'<div class="mini">—</div>')}).join('');
+}
+$('#shopin').addEventListener('input',function(){S.shop=this.value.slice(0,30)||'POS Lite';save();$('#shop').textContent=S.shop});
+$('#tkset').onclick=function(){S.tkShow=!S.tkShow;if(!S.tkShow)S.tkOn=false;save();$('#tkset').classList.toggle('on',S.tkShow);render()};
+$('#menuedit').addEventListener('change',function(ev){
+  var row=ev.target.closest('.mrow');if(!row)return;var it=item(row.dataset.id);if(!it)return;
+  if(ev.target.classList.contains('nm')){var v=ev.target.value.trim();if(!v){ev.target.value=it.name;return}it.name=v}
+  if(ev.target.classList.contains('pr')){var p=parseInt(ev.target.value,10);if(isNaN(p)||p<0){ev.target.value=it.price;return}it.price=p;ev.target.value=p}
+  save();renderGrid();render();
+});
+$('#menuedit').addEventListener('click',function(ev){
+  var b=ev.target.closest('button');if(!b)return;var row=b.closest('.mrow'),it=item(row.dataset.id);if(!it)return;
+  ask('Remove "'+it.name+'"?\nลบเมนูนี้?',function(){S.menu=S.menu.filter(function(m){return m.id!==it.id});delete S.cart[it.id];save();renderSettings();renderGrid();render()});
+});
+$('#aadd').onclick=function(){
+  var n=$('#an').value.trim(),p=parseInt($('#ap').value,10),c=$('#ac').value;
+  if(!n||isNaN(p)||p<0){toast('Name + price · ใส่ชื่อและราคา','#b23a2a');return}
+  S.menu.push({id:newId(),name:n.slice(0,40),price:p,cat:c});save();
+  $('#an').value='';$('#ap').value='';renderSettings();renderGrid();render();toast('Added ✓ '+n);
+};
+$('#resetmenu').onclick=function(){ask('Reset menu to the original?\nคืนเมนูเดิมทั้งหมด? (ออเดอร์เก่าไม่หาย)',function(){S.menu=defMenu();S.cart={};save();renderSettings();renderGrid();render();toast('Menu reset ✓')})};
+
+/* ---------- init ---------- */
+sndBtn();renderGrid();render();$('#warn').classList.toggle('show',!storageOK);
+try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
+window.__pos={state:function(){return S},makeCsv:makeCsv};
+})();
+</script></body></html>
